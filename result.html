@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>穿孔位置参考工具 - 参考图</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #1E1E1E url('background.jpg') center center / cover no-repeat fixed;
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .page-title {
+            position: fixed;
+            top: 30px;
+            left: 40px;
+            color: #FFFFFF;
+            font-size: 2.2rem;
+            font-weight: 500;
+            z-index: 10;
+            text-decoration: none;
+            cursor: pointer;
+            transition: opacity 0.3s ease;
+        }
+
+        .page-title:hover {
+            opacity: 0.8;
+        }
+
+        .result-container {
+            padding: 40px;
+            max-width: 1200px;
+            width: 100%;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            font-size: 2rem;
+            color: #FFFFFF;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .images-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .image-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            display: inline-block;
+        }
+
+        .image-container.single {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .base-ear {
+            width: 100%;
+            height: auto;
+            display: block;
+            position: relative;
+            z-index: 1;
+        }
+
+        .piercing-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: auto;
+            opacity: 0;
+            animation: fadeInOverlay 0.5s ease-in forwards;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        @keyframes fadeInOverlay {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .buttons-wrapper {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .back-btn, .refresh-btn, .save-btn {
+            padding: 15px 40px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            text-align: center;
+            width: fit-content;
+        }
+
+        .back-btn:hover, .refresh-btn:hover, .save-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            .result-container {
+                padding: 25px;
+            }
+
+            .result-title {
+                font-size: 1.5rem;
+            }
+
+            .images-wrapper {
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="selection.html" class="page-title">穿孔搭配灵感</a>
+    
+    <div class="result-container">
+        <h2 class="result-title">你的穿孔参考图</h2>
+        <div class="images-wrapper" id="imagesWrapper">
+            <!-- 图片容器将由JavaScript动态创建 -->
+        </div>
+        <div class="buttons-wrapper">
+            <button class="save-btn" id="saveBtn">保存图片</button>
+            <button class="refresh-btn" id="refreshBtn">换一换</button>
+            <a href="form.html" class="back-btn">重新选择</a>
+        </div>
+    </div>
+
+    <script>
+        // 穿孔位置文件名映射（左耳和右耳）
+        const positionFiles = {
+            left: {
+                1: '1低位耳垂_左.png',
+                2: '2中位耳垂_左.png',
+                3: '3高位耳垂_左.png',
+                4: '4耳屏_左.png',
+                5: '5对耳屏_左.png',
+                6: '6耳窝_左.png',
+                7: '7低位耳骨_左.png',
+                8: '8中位耳骨_左.png',
+                9: '9低位恶魔角_左.png',
+                10: '10高位恶魔角_左.png',
+                11: '11九尾狐_左.png',
+                12: '12daith_左.png',
+                13: '13rook_左.png',
+                14: '14snug_左.png',
+                15: '15 flat_左.png',
+                16: '16 耳垂横穿_左.png'
+            },
+            right: {
+                1: '1低位耳垂_右.png',
+                2: '2中位耳垂_右.png',
+                3: '3高位耳垂_右.png',
+                4: '4耳屏_右.png',
+                5: '5对耳屏_右.png',
+                6: '6耳窝_右.png',
+                7: '7低位耳骨_右.png',
+                8: '8中位耳骨_右.png',
+                9: '9低位恶魔角_右.png',
+                10: '10高位恶魔角_右.png',
+                11: '11九尾狐_右.png',
+                12: '12daith_右.png',
+                13: '13rook_右.png',
+                14: '14snug_右.png',
+                15: '15 flat_右.png',
+                16: '16 耳垂横穿_右.png'
+            }
+        };
+
+        // 获取URL参数
+        const urlParams = new URLSearchParams(window.location.search);
+        let positions = urlParams.getAll('position');
+        const part = urlParams.get('part'); // left, right, both
+        const count = parseInt(urlParams.get('count')) || positions.length || 1;
+
+        const wrapper = document.getElementById('imagesWrapper');
+
+        // 随机选择位置的函数
+        function getRandomPositions(count) {
+            const allPositions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+            const shuffled = [...allPositions].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, count);
+        }
+
+        // 生成图片的函数
+        function generateImages(leftPositions, rightPositions) {
+            // 清空容器
+            wrapper.innerHTML = '';
+
+            if (part === 'left') {
+                // 左耳：单个图片容器，居中
+                const container = document.createElement('div');
+                container.className = 'image-container single';
+                
+                const baseEar = document.createElement('img');
+                baseEar.src = '基础EAR_左.png';
+                baseEar.alt = '基础耳部（左）';
+                baseEar.className = 'base-ear';
+                container.appendChild(baseEar);
+                
+                // 叠加饰品图
+                leftPositions.forEach((position, index) => {
+                    const overlay = document.createElement('img');
+                    overlay.src = positionFiles.left[position];
+                    overlay.alt = `穿孔位置 ${position}`;
+                    overlay.className = 'piercing-overlay';
+                    overlay.style.animationDelay = `${index * 0.1}s`;
+                    container.appendChild(overlay);
+                });
+                
+                wrapper.appendChild(container);
+            } else if (part === 'right') {
+                // 右耳：单个图片容器，居中
+                const container = document.createElement('div');
+                container.className = 'image-container single';
+                
+                const baseEar = document.createElement('img');
+                baseEar.src = '基础EAR_右.png';
+                baseEar.alt = '基础耳部（右）';
+                baseEar.className = 'base-ear';
+                container.appendChild(baseEar);
+                
+                // 叠加饰品图
+                rightPositions.forEach((position, index) => {
+                    const overlay = document.createElement('img');
+                    overlay.src = positionFiles.right[position];
+                    overlay.alt = `穿孔位置 ${position}`;
+                    overlay.className = 'piercing-overlay';
+                    overlay.style.animationDelay = `${index * 0.1}s`;
+                    container.appendChild(overlay);
+                });
+                
+                wrapper.appendChild(container);
+            } else if (part === 'both') {
+                // 双耳：左右排布
+                const leftContainer = document.createElement('div');
+                leftContainer.className = 'image-container';
+                
+                const rightContainer = document.createElement('div');
+                rightContainer.className = 'image-container';
+                
+                // 左耳基础图
+                const leftBaseEar = document.createElement('img');
+                leftBaseEar.src = '基础EAR_左.png';
+                leftBaseEar.alt = '基础耳部（左）';
+                leftBaseEar.className = 'base-ear';
+                leftContainer.appendChild(leftBaseEar);
+                
+                // 右耳基础图
+                const rightBaseEar = document.createElement('img');
+                rightBaseEar.src = '基础EAR_右.png';
+                rightBaseEar.alt = '基础耳部（右）';
+                rightBaseEar.className = 'base-ear';
+                rightContainer.appendChild(rightBaseEar);
+                
+                // 左耳饰品图
+                leftPositions.forEach((position, index) => {
+                    const overlay = document.createElement('img');
+                    overlay.src = positionFiles.left[position];
+                    overlay.alt = `穿孔位置 ${position}`;
+                    overlay.className = 'piercing-overlay';
+                    overlay.style.animationDelay = `${index * 0.1}s`;
+                    leftContainer.appendChild(overlay);
+                });
+                
+                // 右耳饰品图
+                rightPositions.forEach((position, index) => {
+                    const overlay = document.createElement('img');
+                    overlay.src = positionFiles.right[position];
+                    overlay.alt = `穿孔位置 ${position}`;
+                    overlay.className = 'piercing-overlay';
+                    overlay.style.animationDelay = `${index * 0.1}s`;
+                    rightContainer.appendChild(overlay);
+                });
+                
+                wrapper.appendChild(leftContainer);
+                wrapper.appendChild(rightContainer);
+            } else {
+                // 默认情况：右耳（兼容旧版本）
+                const container = document.createElement('div');
+                container.className = 'image-container single';
+                
+                const baseEar = document.createElement('img');
+                baseEar.src = '基础EAR_右.png';
+                baseEar.alt = '基础耳部（右）';
+                baseEar.className = 'base-ear';
+                container.appendChild(baseEar);
+                
+                rightPositions.forEach((position, index) => {
+                    const overlay = document.createElement('img');
+                    overlay.src = positionFiles.right[position];
+                    overlay.alt = `穿孔位置 ${position}`;
+                    overlay.className = 'piercing-overlay';
+                    overlay.style.animationDelay = `${index * 0.1}s`;
+                    container.appendChild(overlay);
+                });
+                
+                wrapper.appendChild(container);
+            }
+        }
+
+        // 初始化：根据部位生成位置数组
+        let leftPositions = [];
+        let rightPositions = [];
+        
+        if (positions.length > 0) {
+            positions = positions.map(p => parseInt(p));
+            if (part === 'left') {
+                leftPositions = positions.slice(0, count);
+            } else if (part === 'right') {
+                rightPositions = positions.slice(0, count);
+            } else if (part === 'both') {
+                const leftCount = Math.ceil(count / 2);
+                const rightCount = Math.floor(count / 2);
+                leftPositions = positions.slice(0, leftCount);
+                rightPositions = positions.slice(leftCount, leftCount + rightCount);
+            } else {
+                rightPositions = positions.slice(0, count);
+            }
+        } else {
+            // 如果没有位置参数，随机生成
+            if (part === 'left') {
+                leftPositions = getRandomPositions(count);
+            } else if (part === 'right') {
+                rightPositions = getRandomPositions(count);
+            } else if (part === 'both') {
+                const leftCount = Math.ceil(count / 2);
+                const rightCount = Math.floor(count / 2);
+                leftPositions = getRandomPositions(leftCount);
+                rightPositions = getRandomPositions(rightCount);
+            } else {
+                rightPositions = getRandomPositions(count);
+            }
+        }
+
+        // 首次生成图片
+        generateImages(leftPositions, rightPositions);
+
+        // "换一换"按钮点击事件
+        document.getElementById('refreshBtn').addEventListener('click', function() {
+            let newLeftPositions = [];
+            let newRightPositions = [];
+            
+            if (part === 'left') {
+                newLeftPositions = getRandomPositions(count);
+            } else if (part === 'right') {
+                newRightPositions = getRandomPositions(count);
+            } else if (part === 'both') {
+                const leftCount = Math.ceil(count / 2);
+                const rightCount = Math.floor(count / 2);
+                newLeftPositions = getRandomPositions(leftCount);
+                newRightPositions = getRandomPositions(rightCount);
+            } else {
+                newRightPositions = getRandomPositions(count);
+            }
+            
+            generateImages(newLeftPositions, newRightPositions);
+        });
+
+        // 确保图片已加载
+        function ensureImageLoaded(imgElement) {
+            return new Promise((resolve, reject) => {
+                if (imgElement.complete && imgElement.naturalHeight !== 0) {
+                    // 图片已经加载完成
+                    resolve(imgElement);
+                } else {
+                    imgElement.onload = () => resolve(imgElement);
+                    imgElement.onerror = (e) => {
+                        console.error('图片加载失败:', imgElement.src, e);
+                        reject(new Error(`图片加载失败: ${imgElement.src}`));
+                    };
+                }
+            });
+        }
+
+        // 保存图片功能
+        async function saveImage() {
+            try {
+                // 显示加载提示
+                const saveBtn = document.getElementById('saveBtn');
+                const originalText = saveBtn.textContent;
+                saveBtn.textContent = '保存中...';
+                saveBtn.disabled = true;
+                
+                const containers = wrapper.querySelectorAll('.image-container');
+                
+                if (containers.length === 0) {
+                    alert('没有可保存的图片');
+                    saveBtn.textContent = originalText;
+                    saveBtn.disabled = false;
+                    return;
+                }
+
+                // 如果是双耳，合并为一张图片
+                if (containers.length === 2) {
+                    const leftContainer = containers[0];
+                    const rightContainer = containers[1];
+                    
+                    // 获取所有图片元素（按DOM顺序，基础图在前，叠加图在后）
+                    const leftImages = Array.from(leftContainer.querySelectorAll('img'));
+                    const rightImages = Array.from(rightContainer.querySelectorAll('img'));
+                    
+                    // 确保所有图片已加载
+                    const leftImgs = await Promise.all(leftImages.map(img => ensureImageLoaded(img)));
+                    const rightImgs = await Promise.all(rightImages.map(img => ensureImageLoaded(img)));
+                    
+                    // 使用基础图的尺寸（第一个图片）
+                    const leftBaseWidth = leftImgs[0].width;
+                    const leftBaseHeight = leftImgs[0].height;
+                    const rightBaseWidth = rightImgs[0].width;
+                    const rightBaseHeight = rightImgs[0].height;
+                    
+                    // 创建 canvas（横向排列）
+                    const gap = 40;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = leftBaseWidth + rightBaseWidth + gap;
+                    canvas.height = Math.max(leftBaseHeight, rightBaseHeight);
+                    const ctx = canvas.getContext('2d');
+                    
+                    // 保持透明背景（PNG 图片本身可能有透明背景）
+                    
+                    // 绘制左耳图片（按顺序叠加）
+                    leftImgs.forEach(img => {
+                        ctx.drawImage(img, 0, 0, leftBaseWidth, leftBaseHeight);
+                    });
+                    
+                    // 绘制右耳图片（按顺序叠加）
+                    rightImgs.forEach(img => {
+                        ctx.drawImage(img, leftBaseWidth + gap, 0, rightBaseWidth, rightBaseHeight);
+                    });
+                    
+                    // 下载图片（使用 toDataURL 避免 canvas 污染问题）
+                    try {
+                        const dataURL = canvas.toDataURL('image/png');
+                        const a = document.createElement('a');
+                        a.href = dataURL;
+                        a.download = '穿孔参考图.png';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    } catch (error) {
+                        console.error('保存图片失败:', error);
+                        alert('保存图片失败，请稍后重试');
+                    }
+                } else {
+                    // 单耳情况
+                    const container = containers[0];
+                    const images = Array.from(container.querySelectorAll('img'));
+                    
+                    // 确保所有图片已加载
+                    const imgs = await Promise.all(images.map(img => ensureImageLoaded(img)));
+                    
+                    // 使用基础图的尺寸（第一个图片）
+                    const baseWidth = imgs[0].width;
+                    const baseHeight = imgs[0].height;
+                    
+                    // 创建 canvas
+                    const canvas = document.createElement('canvas');
+                    canvas.width = baseWidth;
+                    canvas.height = baseHeight;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // 保持透明背景（PNG 图片本身可能有透明背景）
+                    
+                    // 绘制所有图片（按顺序叠加，基础图先绘制，然后叠加图）
+                    imgs.forEach(img => {
+                        ctx.drawImage(img, 0, 0, baseWidth, baseHeight);
+                    });
+                    
+                    // 下载图片（使用 toDataURL 避免 canvas 污染问题）
+                    try {
+                        const dataURL = canvas.toDataURL('image/png');
+                        const a = document.createElement('a');
+                        a.href = dataURL;
+                        a.download = '穿孔参考图.png';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    } catch (error) {
+                        console.error('保存图片失败:', error);
+                        alert('保存图片失败，请稍后重试');
+                    }
+                }
+            } catch (error) {
+                console.error('保存图片失败:', error);
+                alert('保存图片失败: ' + (error.message || '请稍后重试'));
+            } finally {
+                // 恢复按钮状态
+                const saveBtn = document.getElementById('saveBtn');
+                saveBtn.textContent = '保存图片';
+                saveBtn.disabled = false;
+            }
+        }
+
+        // "保存图片"按钮点击事件
+        document.getElementById('saveBtn').addEventListener('click', saveImage);
+    </script>
+</body>
+</html>

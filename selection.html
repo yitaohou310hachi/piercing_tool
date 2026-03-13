@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>穿孔位置参考工具 - 选择位置</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #1E1E1E url('background.jpg') center center / cover no-repeat fixed;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        .page-title {
+            position: fixed;
+            top: 30px;
+            left: 40px;
+            color: #FFFFFF;
+            font-size: 2.2rem;
+            font-weight: 500;
+            z-index: 10;
+            text-decoration: none;
+            cursor: pointer;
+            transition: opacity 0.3s ease;
+        }
+
+        .page-title:hover {
+            opacity: 0.8;
+        }
+
+        .selection-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .image-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .selection-image {
+            width: 40%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            transform-origin: center;
+            animation: imageEnter 1s cubic-bezier(0.48, 0.02, 0.28, 0.97) 0.3s forwards;
+            opacity: 0;
+        }
+
+        .bubble-image {
+            position: absolute;
+            top: 2%;
+            right: 25%;
+            width: 25%;
+            height: auto;
+            z-index: 2;
+            transform-origin: center;
+            animation: bubbleEnter 1s cubic-bezier(0.48, 0.02, 0.28, 0.97) 0.3s forwards;
+            opacity: 0;
+        }
+
+        .bubble-image-1 {
+            position: absolute;
+            top: 2%;
+            right: 25%;
+            width: 25%;
+            height: auto;
+            z-index: 3;
+            transform-origin: center;
+            animation: bubbleEnter 1s cubic-bezier(0.48, 0.02, 0.28, 0.97) 0.3s forwards, bubbleSwitch1 6s ease-out infinite 1.5s;
+            opacity: 0;
+        }
+
+        .bubble-image-2 {
+            position: absolute;
+            top: 2%;
+            right: 25%;
+            width: 25%;
+            height: auto;
+            z-index: 4;
+            transform-origin: center;
+            animation: bubbleEnter2 1s cubic-bezier(0.48, 0.02, 0.28, 0.97) 0.3s forwards, bubbleSwitch2 6s ease-out infinite 1.3s;
+            opacity: 0;
+        }
+
+        /* 入场图入场动画 */
+        @keyframes imageEnter {
+            0% {
+                opacity: 0;
+                transform: scale(0.7);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1.0);
+            }
+        }
+
+        /* 气泡入场动画（与入场图相同，但最终scale为1.1） */
+        @keyframes bubbleEnter {
+            0% {
+                opacity: 0;
+                transform: scale(0.7);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+        }
+
+        /* 气泡2入场动画（透明度始终为0%，只做缩放） */
+        @keyframes bubbleEnter2 {
+            0% {
+                opacity: 0;
+                transform: scale(0.7);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes bubbleSwitch1 {
+            /* 气泡1：前3秒显示，后3秒隐藏 */
+            0% {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+            45% {
+                opacity: 1;
+                transform: scale(1.13);
+            }
+            50% {
+                opacity: 0;
+                transform: scale(1.1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes bubbleSwitch2 {
+            /* 气泡2：前3秒隐藏，后3秒显示 */
+            0% {
+                opacity: 0;
+                transform: scale(1.1);
+            }
+            50% {
+                opacity: 0;
+                transform: scale(1.1);
+            }
+            55% {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+            95% {
+                opacity: 1;
+                transform: scale(1.13);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+        }
+
+        /* Toast提示样式 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #FFFFFF;
+            padding: 20px 40px;
+            border-radius: 10px;
+            font-size: 1rem;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        /* 按钮样式 */
+        .piercing-button {
+            position: absolute;
+            color: #FFFFFF;
+            font-size: 1.4rem;
+            font-weight: 400;
+            cursor: pointer;
+            transition: background 0.3s ease, border-color 0.3s ease;
+            text-decoration: none;
+            display: block;
+            white-space: nowrap;
+            padding: 12px 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            /* 以图片中心为原点 */
+            top: 50%;
+            left: 50%;
+            z-index: 5;
+            /* 入场动画和浮动动画 */
+            animation: buttonEnter 0.7s cubic-bezier(0.61, 0.02, 0.41, 0.98) forwards, buttonFloat 3s ease-in-out infinite;
+            opacity: 0;
+        }
+
+        .piercing-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            filter: brightness(1.2);
+        }
+
+        /* 入场动画：从入场图中心向外放射淡入 */
+        @keyframes buttonEnter {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px))) scale(1);
+            }
+        }
+
+        /* 持续浮动动画 */
+        @keyframes buttonFloat {
+            0%, 100% {
+                transform: translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px))) translateY(0);
+            }
+            50% {
+                transform: translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px))) translateY(-4px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 1.2rem;
+                top: 15px;
+                left: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page-title {
+                font-size: 1rem;
+            }
+
+            .piercing-button {
+                font-size: 1rem;
+                padding: 8px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="selection.html" class="page-title">穿孔搭配灵感</a>
+    
+    <div class="selection-container">
+        <div class="image-wrapper">
+            <img src="入场图.png" alt="选择位置" class="selection-image">
+            <img src="气泡.png" alt="气泡" class="bubble-image">
+            <img src="气泡1.png" alt="气泡1" class="bubble-image-1">
+            <img src="气泡2.png" alt="气泡2" class="bubble-image-2">
+            
+            <a href="form.html" class="piercing-button" id="btn-ear">耳钉</a>
+            <a href="#" class="piercing-button" id="btn-lip">唇钉</a>
+            <a href="#" class="piercing-button" id="btn-brow">眉钉</a>
+            <a href="#" class="piercing-button" id="btn-tongue">舌钉</a>
+            <a href="#" class="piercing-button" id="btn-nose">鼻钉</a>
+        </div>
+    </div>
+
+    <!-- Toast提示 -->
+    <div class="toast" id="toast">奋力建设中，敬请期待</div>
+
+    <script>
+        // Toast显示函数
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 1000);
+        }
+
+        // 为按钮添加点击事件
+        document.getElementById('btn-lip').addEventListener('click', function(e) {
+            e.preventDefault();
+            showToast('功能建设中，敬请期待(^^)');
+        });
+        document.getElementById('btn-brow').addEventListener('click', function(e) {
+            e.preventDefault();
+            showToast('功能建设中，敬请期待(^^)');
+        });
+        document.getElementById('btn-tongue').addEventListener('click', function(e) {
+            e.preventDefault();
+            showToast('功能建设中，敬请期待(^^)');
+        });
+        document.getElementById('btn-nose').addEventListener('click', function(e) {
+            e.preventDefault();
+            showToast('功能建设中，敬请期待(^^)');
+        });
+
+        // 计算按钮位置，散落分布在入场图外接圆以外
+        function updateButtonPositions() {
+            const selectionImage = document.querySelector('.selection-image');
+            if (!selectionImage) return;
+
+            // 获取入场图的实际宽度（像素）
+            const imageWidth = selectionImage.offsetWidth;
+            
+            // 外接圆半径 = 入场图宽度的50%（因为图片宽度是40%，外接圆半径是宽度的一半）
+            // 按钮分布在外接圆以外，使用更大的半径，往外扩散更多
+            const minRadius = imageWidth * 0.7; // 外接圆半径，往外扩散
+            const maxRadius = imageWidth * 0.9; // 最大半径，往外扩散更多
+            
+            // 5个按钮，散落分布
+            const buttons = [
+                document.getElementById('btn-ear'),
+                document.getElementById('btn-lip'),
+                document.getElementById('btn-brow'),
+                document.getElementById('btn-tongue'),
+                document.getElementById('btn-nose')
+            ];
+
+            // 随机角度和半径，确保在外接圆以外
+            buttons.forEach((button, index) => {
+                if (!button) return;
+                
+                // 每个按钮间隔约72度（360/5），但添加一些随机偏移使其更散落
+                const baseAngle = (index * 72) + (Math.random() * 20 - 10); // 基础角度 + 随机偏移
+                const angleRad = (baseAngle * Math.PI) / 180;
+                
+                // 半径在外接圆以外，随机分布
+                const radius = minRadius + (Math.random() * (maxRadius - minRadius));
+                
+                // 计算相对于图片中心的位置（像素）
+                const x = radius * Math.cos(angleRad);
+                const y = -radius * Math.sin(angleRad); // 取负值，因为CSS Y轴向下
+                
+                // 设置CSS变量
+                button.style.setProperty('--x', x + 'px');
+                button.style.setProperty('--y', y + 'px');
+                
+                // 为每个按钮设置不同的动画延迟，让它们依次出现（间隔0.05s，整体延迟1s）
+                button.style.animationDelay = `${0.6 + index * 0.05}s, ${0.6 + 0.7 + index * 0.05}s`;
+            });
+        }
+
+        // 页面加载完成后计算位置
+        window.addEventListener('load', updateButtonPositions);
+        window.addEventListener('resize', updateButtonPositions);
+        
+        // 如果图片已加载，立即计算
+        const selectionImage = document.querySelector('.selection-image');
+        if (selectionImage.complete) {
+            updateButtonPositions();
+        } else {
+            selectionImage.addEventListener('load', updateButtonPositions);
+        }
+    </script>
+</body>
+</html>

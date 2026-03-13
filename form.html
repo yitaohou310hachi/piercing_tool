@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>穿孔位置参考工具 - 定制方案</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #1E1E1E url('background.jpg') center center / cover no-repeat fixed;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .page-title {
+            position: fixed;
+            top: 30px;
+            left: 40px;
+            color: #FFFFFF;
+            font-size: 2.2rem;
+            font-weight: 500;
+            z-index: 10;
+            text-decoration: none;
+            cursor: pointer;
+            transition: opacity 0.3s ease;
+        }
+
+        .page-title:hover {
+            opacity: 0.8;
+        }
+
+        .form-container {
+            padding: 40px;
+            width: 100%;
+            max-width: 600px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-title {
+            font-size: 1.1rem;
+            color: #FFFFFF;
+            margin-bottom: 30px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 1.1rem;
+            color: #FFFFFF;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .option-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .option-item {
+            flex: 1;
+            min-width: 120px;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.1);
+            color: #FFFFFF;
+        }
+
+        .option-item:hover {
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .option-item.selected {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .number-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+            background: rgba(255, 255, 255, 0.1);
+            color: #FFFFFF;
+        }
+
+        .number-input:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .number-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 40px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 1.2rem;
+                top: 15px;
+                left: 15px;
+            }
+
+            .form-container {
+                padding: 25px;
+            }
+
+            .form-title {
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page-title {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="selection.html" class="page-title">穿孔搭配灵感</a>
+    
+    <div class="form-container">
+        <h2 class="form-title">耳部穿孔意向清单</h2>
+        
+        <div class="form-group">
+            <label class="form-label" for="piercingCount">数量</label>
+            <input type="number" id="piercingCount" class="number-input" min="1" max="15" value="1" placeholder="可选：1～15">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">部位</label>
+            <div class="option-group">
+                <div class="option-item" data-part="left">左耳</div>
+                <div class="option-item" data-part="right">右耳</div>
+                <div class="option-item" data-part="both">双耳</div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">痛感</label>
+            <div class="option-group">
+                <div class="option-item" data-pain="low">低</div>
+                <div class="option-item" data-pain="high">高</div>
+                <div class="option-item" data-pain="none">无所谓</div>
+            </div>
+        </div>
+
+        <button class="generate-btn" id="generateBtn">生成</button>
+    </div>
+
+    <script>
+        // 部位选择（单选）
+        let selectedPart = null;
+        document.querySelectorAll('.option-item[data-part]').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.option-item[data-part]').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                this.classList.add('selected');
+                selectedPart = this.getAttribute('data-part');
+            });
+        });
+
+        // 痛感选择（单选）
+        let selectedPain = null;
+        document.querySelectorAll('.option-item[data-pain]').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.option-item[data-pain]').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                this.classList.add('selected');
+                selectedPain = this.getAttribute('data-pain');
+            });
+        });
+
+        // 根据痛感选择位置的函数
+        function selectPositionsByPain(count, pain) {
+            const highPainPositions = [4, 6, 12, 13, 14, 16]; // 痛感高的部位：耳屏、耳窝、daith、rook、snug、耳垂横穿
+            const lowPainPositions = [1, 2, 3, 5, 7, 8, 9, 10, 11, 15]; // 痛感低的部位：其他所有部位
+            const allPositions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+            
+            let positions = [];
+            
+            if (pain === 'high') {
+                // 痛感高：优先选择高痛感部位
+                const shuffledHigh = [...highPainPositions].sort(() => Math.random() - 0.5);
+                const shuffledLow = [...lowPainPositions].sort(() => Math.random() - 0.5);
+                // 先填充高痛感部位，不够的话再补充低痛感部位
+                positions = [...shuffledHigh, ...shuffledLow].slice(0, count);
+            } else if (pain === 'low') {
+                // 痛感低：优先选择低痛感部位
+                const shuffledLow = [...lowPainPositions].sort(() => Math.random() - 0.5);
+                const shuffledHigh = [...highPainPositions].sort(() => Math.random() - 0.5);
+                // 先填充低痛感部位，不够的话再补充高痛感部位
+                positions = [...shuffledLow, ...shuffledHigh].slice(0, count);
+            } else {
+                // 无所谓：完全随机
+                const shuffled = [...allPositions].sort(() => Math.random() - 0.5);
+                positions = shuffled.slice(0, count);
+            }
+            
+            return positions;
+        }
+
+        // 生成按钮
+        document.getElementById('generateBtn').addEventListener('click', function() {
+            const count = parseInt(document.getElementById('piercingCount').value) || 1;
+            
+            // 根据痛感选择位置
+            const positionsArray = selectPositionsByPain(count, selectedPain);
+            
+            // 构建URL参数
+            const params = new URLSearchParams();
+            positionsArray.forEach(pos => {
+                params.append('position', pos);
+            });
+            params.append('count', count);
+            if (selectedPart) {
+                params.append('part', selectedPart);
+            }
+            if (selectedPain) {
+                params.append('pain', selectedPain);
+            }
+            
+            // 跳转到结果页
+            window.location.href = `result.html?${params.toString()}`;
+        });
+    </script>
+</body>
+</html>
